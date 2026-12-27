@@ -17,8 +17,8 @@
       b.classList.toggle("is-liked",liked);
       b.setAttribute("aria-pressed",String(liked));
       b.setAttribute("aria-label",(liked?"Remove your heart from":"Give a heart to")+
-        " this photo. "+total+" hearts.");
-      b.title=liked?"Remove your heart":"Give this photo a heart";
+        " this post. "+total+" hearts.");
+      b.title=liked?"Remove your heart":"Give this post a heart";
       b.querySelector(".cat-heart-count").textContent=String(total);
     }
   }
@@ -72,13 +72,34 @@
     row.append(button);
     return row;
   }
+  function player(photo){
+    const video=document.createElement("video");
+    video.controls=true;
+    video.playsInline=true;
+    video.preload="none";
+    video.poster=photo.image_url;
+    video.src=photo.video_url;
+    video.setAttribute("aria-label",photo.caption||"Video of Drogo");
+    video.addEventListener("error",()=>{
+      const link=document.createElement("a");
+      link.href=photo.video_url;
+      link.textContent="Open video";
+      const still=document.createElement("img");
+      still.src=photo.image_url;
+      still.alt=photo.caption||"Drogo";
+      video.replaceWith(still,link);
+    },{once:true});
+    return video;
+  }
   function photoCard(photo){
     const fig=document.createElement("figure");
     fig.className="cat-photo-card";
-    const img=document.createElement("img");
-    img.src=photo.image_url;
-    img.alt=photo.caption||"A photograph of Drogo";
-    img.loading="lazy";img.decoding="async";
+    const media=photo.video_url?player(photo):document.createElement("img");
+    if(!photo.video_url){
+      media.src=photo.image_url;
+      media.alt=photo.caption||"A photograph of Drogo";
+      media.loading="lazy";media.decoding="async";
+    }
     const caption=document.createElement("figcaption");
     caption.textContent=photo.caption||"His Lordship declined to provide a caption.";
     if(photo.is_photo_of_day){
@@ -87,7 +108,7 @@
       badge.textContent="✦ CAT PIC OF THE DAY";
       caption.append(document.createElement("br"),badge);
     }
-    fig.append(img,caption);
+    fig.append(media,caption);
     if(heartsAvailable)fig.append(heartControl(photo));
     return fig;
   }
@@ -98,10 +119,10 @@
       const result=await response.json();
       const {photos}=result;
       heartsAvailable=result.hearts_available!==false;
-      status.textContent=heartsAvailable?"":"Heart reactions are temporarily unavailable. The photographs are still here.";
+      status.textContent=heartsAvailable?"":"Heart reactions are temporarily unavailable. The gallery is still here.";
       const items=Array.isArray(photos)?photos:[];
       grid.replaceChildren();
-      count.textContent=items.length+" photos";
+      count.textContent=items.length+(items.length===1?" post":" posts");
       if(!items.length){
         const p=document.createElement("p");
         p.className="muted";
@@ -113,8 +134,12 @@
       daily.querySelector(".cat-heart-row")?.remove();
       if(featured){
         daily.hidden=false;
-        dailyImage.src=featured.image_url;
-        dailyImage.alt=featured.caption||"Cat Pic of the Day";
+        if(featured.video_url){
+          dailyImage.replaceWith(player(featured));
+        }else{
+          dailyImage.src=featured.image_url;
+          dailyImage.alt=featured.caption||"Cat Pic of the Day";
+        }
         dailyCaption.textContent=featured.caption||"Today's royal portrait.";
         if(heartsAvailable)daily.querySelector("figure").append(heartControl(featured));
       }else{

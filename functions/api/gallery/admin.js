@@ -1,4 +1,4 @@
-// Staff-only image uploads and featured-photo selection.
+// Staff-only photo and video uploads and featured-photo selection.
 // Cloudflare Access protects preview host; JWT signature ALSO verified here.
 function out(data,status=200){return Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}})}
 function b64url(s){return Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0))}
@@ -37,16 +37,18 @@ async function guard(request,env){
 export async function onRequestGet({request,env}){
   const error=await guard(request,env);if(error)return error;
   try{
-    const r=await env.DB.prepare("SELECT id,caption,created_at,is_photo_of_day FROM gallery_photos ORDER BY created_at DESC LIMIT 100").all();
+    const r=await env.DB.prepare("SELECT id,caption,created_at,is_photo_of_day,object_key = 'posters/' || id || '.jpg' AS is_video FROM gallery_photos ORDER BY created_at DESC LIMIT 100").all();
     return out({photos:r.results||[]});
   }catch(e){console.error(e);return out({error:"Unable to load photos"},503)}
 }
 export async function onRequestPost({request,env}){
   const error=await guard(request,env);if(error)return error;
   if(!(request.headers.get("Content-Type")||"").startsWith("multipart/form-data"))
-    return out({error:"Expected a photo upload"},415);
+    return out({error:"Expected a gallery upload"},415);
   const length=Number(request.headers.get("Content-Length")||0);
-  if(length>6*1024*1024)return out({error:"Photo exceeds 6 MB"},413);
+  // Bound multipart parsing, including the 5 MiB poster and form overhead.
+  if(!Number.isSafeInteger(length)||length<=0)return out({error:"Upload length required"},411);
+  if(length>30*1024*1024)return out({error:"Upload too large"},413);
   let form;
   try{form=await request.formData()}catch(_){return out({error:"Invalid upload"},400)}
   const photo=form.get("photo");
@@ -60,10 +62,23 @@ export async function onRequestPost({request,env}){
   const bytes=new Uint8Array(await photo.arrayBuffer());
   if(bytes[0]!==0xff||bytes[1]!==0xd8||bytes[2]!==0xff)
     return out({error:"Invalid JPEG image"},415);
-  const id=crypto.randomUUID(), key="photos/"+id+".jpg",now=new Date().toISOString();
+  const video=form.get("video");
+  if(video!==null){
+    if(video.type!=="video/mp4"||video.size<32)return out({error:"Expected an MP4 clip"},415);
+    if(video.size>24*1024*1024)return out({error:"Video exceeds 24 MB after compression"},413);
+    const header=new DataView(await video.slice(0,12).arrayBuffer());
+    // ISO base media file type box and MP4-compatible major brand.
+    if(header.getUint32(0)<16||header.getUint32(0)>video.size||header.getUint32(4)!==0x66747970||
+       !["isom","iso2","mp41","mp42"].includes(String.fromCharCode(...new Uint8Array(header.buffer,8))))
+      return out({error:"Invalid MP4 clip"},415);
+  }
+  // The D1 key always points at a JPEG. A poster identifies a paired clip.
+  const id=crypto.randomUUID(), key=(video?"posters/":"photos/")+id+".jpg",now=new Date().toISOString();
+  const clipKey="videos/"+id+".mp4";
   try{
     await env.PHOTOS.put(key,bytes,{httpMetadata:{contentType:"image/jpeg"}});
     try{
+      if(video)await env.PHOTOS.put(clipKey,await video.arrayBuffer(),{httpMetadata:{contentType:"video/mp4"}});
       if(featured){
         await env.DB.batch([
           env.DB.prepare("UPDATE gallery_photos SET is_photo_of_day=0 WHERE is_photo_of_day=1"),
@@ -74,9 +89,9 @@ export async function onRequestPost({request,env}){
         await env.DB.prepare("INSERT INTO gallery_photos(id,object_key,caption,created_at) VALUES(?,?,?,?)")
           .bind(id,key,caption,now).run();
       }
-    }catch(e){await env.PHOTOS.delete(key);throw e}
+    }catch(e){await env.PHOTOS.delete(video?[key,clipKey]:key);throw e}
     return out({ok:true,id,featured},201);
-  }catch(e){console.error("Upload failed",e);return out({error:"Could not publish photo"},503)}
+  }catch(e){console.error("Upload failed",e);return out({error:"Could not publish to the gallery"},503)}
 }
 export async function onRequestPatch({request,env}){
   const error=await guard(request,env);if(error)return error;
@@ -117,20 +132,21 @@ export async function onRequestDelete({request,env}){
     if(!photo)return out({error:"Photo no longer exists"},404);
     // Delete only the exact R2 key assigned by our uploader, never an
     // arbitrary object key even if a corrupted DB record points to one.
-    if(photo.object_key!=="photos/"+id+".jpg"){
+    const isVideo=photo.object_key==="posters/"+id+".jpg";
+    if(!isVideo&&photo.object_key!=="photos/"+id+".jpg"){
       console.error("Refused gallery deletion with unexpected object key");
       return out({error:"Unexpected image storage reference; nothing deleted"},409);
     }
     // R2 delete is idempotent: a previously deleted image can still have
     // its stale D1 metadata removed. Delete the object before its record so
     // an R2 error cannot leave an untracked private file behind.
-    await env.PHOTOS.delete(photo.object_key);
+    await env.PHOTOS.delete(isVideo?[photo.object_key,"videos/"+id+".mp4"]:photo.object_key);
     const result=await env.DB.prepare("DELETE FROM gallery_photos WHERE id=?").bind(id).run();
     if(result.meta.changes!==1)return out({error:"Could not remove gallery entry; please retry"},409);
     // If it was featured, no photo is featured until staff picks another.
     return out({ok:true,was_featured:photo.is_photo_of_day===1});
   }catch(e){
     console.error("Gallery photo deletion failed",e);
-    return out({error:"Could not delete photo. Please retry."},503);
+    return out({error:"Could not delete this post. Please retry."},503);
   }
 }

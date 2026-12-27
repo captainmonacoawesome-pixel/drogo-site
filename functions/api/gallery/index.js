@@ -73,7 +73,7 @@ export async function onRequestGet({request,env}) {
   let photos;
   try{
     const result=await env.DB.prepare(
-      "SELECT id,caption,created_at,is_photo_of_day FROM gallery_photos ORDER BY created_at DESC LIMIT 100"
+      "SELECT id,caption,created_at,is_photo_of_day,object_key = 'posters/' || id || '.jpg' AS is_video FROM gallery_photos ORDER BY created_at DESC LIMIT 100"
     ).all();
     photos=result.results||[];
   }catch(e){
@@ -112,6 +112,7 @@ export async function onRequestGet({request,env}) {
     photos:photos.map(p=>({
       id:p.id,caption:p.caption,created_at:p.created_at,
       is_photo_of_day:p.is_photo_of_day===1,
+      ...(p.is_video?{video_url:"/api/gallery/video/"+encodeURIComponent(p.id)}:{}),
       image_url:"/api/gallery/image/"+encodeURIComponent(p.id),
       heart_count:heartsAvailable?(counts.get(p.id)||0):null,
       hearted:heartsAvailable?mine.has(p.id):false

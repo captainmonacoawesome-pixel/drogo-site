@@ -6,7 +6,7 @@
 .cat-daily{padding:28px 0 12px}
 .cat-daily h2{margin:0 0 16px;border:0;font-size:clamp(1.8rem,4vw,2.5rem);color:#f9efd9}
 .cat-daily figure{margin:0;border-radius:18px;overflow:hidden;border:1px solid #705a34;background:var(--card)}
-.cat-daily img{width:100%;max-height:570px;object-fit:contain;display:block;background:#080e1c}
+.cat-daily img,.cat-daily video{width:100%;max-height:570px;object-fit:contain;display:block;background:#080e1c}
 .cat-daily figcaption{padding:13px 19px;color:#f6deb4;font-size:1.05rem}
 .cat-gallery-section{margin:30px 0}
 .cat-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -15,6 +15,8 @@
 .cat-gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
 .cat-photo-card{margin:0;background:#0b1427;border:1px solid #344259;border-radius:14px;overflow:hidden}
 .cat-photo-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#172033}
+.cat-photo-card video{display:block;width:100%;min-width:0;aspect-ratio:1;background:#080e1c;object-fit:contain}
+.cat-daily video{height:clamp(270px,65vh,570px)}
 .cat-photo-card figcaption{padding:12px 14px;color:#e5e7eb;white-space:pre-wrap;overflow-wrap:anywhere}
 .cat-photo-badge{display:inline-block;color:#eec780;font-size:.73rem;letter-spacing:.05em;font-weight:800;margin-top:8px}
 .cat-gallery-footer{color:var(--muted);text-align:center;margin:40px 0}
@@ -22,7 +24,7 @@
 #cat-upload label{font-weight:700}
 .cat-file-label{display:block;text-align:center;padding:20px;border:2px dashed #85704a;border-radius:12px;cursor:pointer;background:#172036}
 #cat-file{display:block;max-width:100%}
-#cat-upload-preview{width:100%;max-height:320px;object-fit:contain;border-radius:12px;background:#0e182b}
+#cat-upload-preview,#cat-video-preview{width:100%;max-height:320px;object-fit:contain;border-radius:12px;background:#0e182b}
 #cat-caption{width:100%;border-radius:10px;border:1px solid #536174;padding:12px;background:#0e182b;color:#e5e7eb;font:inherit;resize:vertical}
 .cat-feature-checkbox{display:flex;gap:12px;align-items:center}
 .cat-feature-checkbox input{width:20px;height:20px}

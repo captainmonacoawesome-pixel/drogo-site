@@ -5,8 +5,8 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Royal Photography Department · Drogo Protocol</title>
 <link rel="stylesheet" href="/assets/style.css">
-<link rel="stylesheet" href="/assets/cat-gallery.css?v=delete-1">
-<script src="/assets/cat-gallery-admin.js?v=delete-1" defer></script>
+<link rel="stylesheet" href="/assets/cat-gallery.css?v=video-1">
+<script src="/assets/cat-gallery-admin.js?v=video-1" defer></script>
 <script src="/assets/site-nav.js" defer></script>
 </head>
 <body>
@@ -18,24 +18,26 @@
 <header class="cat-gallery-hero">
   <p class="cat-eyebrow">PRIVATE ROYAL PHOTOGRAPHY DEPARTMENT</p>
   <h1>Publish a Cat Pic</h1>
-  <p class="muted">Choose a photo from your iPhone, add a caption, and publish it for the fan club.</p>
+  <p class="muted">Pick a photo or video, add an optional caption and share it with the fan club.</p>
 </header>
 <section class="card">
-  <h2>New photograph</h2>
+  <h2>New photo or video</h2>
   <form id="cat-upload">
-    <label class="cat-file-label" for="cat-file">📸 Choose from Photos or take a picture</label>
-    <input id="cat-file" name="photo" type="file" accept="image/*" required>
+    <label class="cat-file-label" for="cat-file">📸 Choose a photo or video</label>
+    <input id="cat-file" name="photo" type="file" accept="image/*,video/*,.m4v,.mov,.mp4,.webm" required>
+    <p class="muted">Choose an iPhone or Messenger clip (MOV, MP4, M4V or WebM). Sound stays on. We’ll compress it on your device if needed, with a 24 MB limit after compression.</p>
+    <video id="cat-video-preview" hidden playsinline controls preload="metadata" aria-label="Video preview"></video>
     <img id="cat-upload-preview" hidden alt="Photo preview">
     <label for="cat-caption">Caption <span class="muted">(optional)</span></label>
     <textarea id="cat-caption" name="caption" maxlength="300" rows="3" placeholder="A truly exhausting day of being admired."></textarea>
     <label class="cat-feature-checkbox"><input id="cat-feature" type="checkbox"> Make this Cat Pic of the Day</label>
-    <button class="cat-primary" id="cat-upload-button" type="submit">Publish photo</button>
-    <p id="cat-upload-status" role="status" aria-live="polite">Images are resized on your phone before upload.</p>
+    <button class="cat-primary" id="cat-upload-button" type="submit">Publish</button>
+    <p id="cat-upload-status" role="status" aria-live="polite"></p>
   </form>
 </section>
 <section class="cat-gallery-section">
-  <h2>Published photos</h2>
-  <p class="muted">Tap “Feature today” to pick a different daily portrait, or use the trashcan to permanently remove a photo.</p>
+  <h2>Published gallery</h2>
+  <p class="muted">Tap “Feature today” to pick a different daily portrait, or use the trashcan to permanently remove a photo or video.</p>
   <p id="cat-admin-status" role="status"></p>
   <div id="cat-admin-grid" class="cat-gallery-grid"></div>
 </section>

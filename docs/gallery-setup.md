@@ -22,3 +22,11 @@
 - Only the owner/approved staff may upload. Visitors cannot upload to R2.
 - Gallery images are fetched via our backend using private R2 bindings and the D1 list.
 - No subscriber emails or notification automation have been enabled yet; that is the next project milestone.
+
+## Gallery videos
+
+- Staff select MP4, MOV, M4V or WebM in the same form. The admin page uses the device's codecs to produce MP4 (H.264 and optional AAC), dropping descriptive tags. A compatible MP4 can be repackaged without re-encoding. Unsupported codecs may need export as H.264 first. Video includes sound. Review it before publishing.
+- The server accepts up to 24 MiB of video and a 5 MiB JPEG still. If compression cannot fit the clip, trim it before retrying. No new bindings or database migration are needed.
+- D1 continues to point to a JPEG in private R2. Existing photos use `photos/{id}.jpg`. Video posts use `posters/{id}.jpg` paired with `videos/{id}.mp4`. The public `image_url` works for both. Only video posts have a `video_url`. The Weekly Mush can keep using the JPEG.
+- The conversion module is lazy-loaded only for video publishing. The unmodified [Mediabunny 1.66.8 source and distribution](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz) includes `dist/bundles/mediabunny.min.mjs`, served here as `assets/vendor/mediabunny-1.66.8.min.js` with the accompanying MPL 2.0 license.
+- Smoke test in a test gallery with an existing daily photo. Publish a short iPhone HEVC MOV and a Messenger H.264 MP4 as daily picks in turn, check the poster link and seek in both players, then feature the original photo again. Verify that deleting the clip removes both objects and its gallery entry. An unauthenticated upload must still be rejected.
